@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wonderland-dressup-v6';
+const CACHE_NAME = 'wonderland-dressup-v7';
 
 const APP_SHELL = [
   './',
@@ -21,6 +21,7 @@ const CHARACTER_IDS = [
   'queen_of_hearts',
   'red',
   'chloe',
+  'cinderella',
   'mal',
   'uma',
   'ella',

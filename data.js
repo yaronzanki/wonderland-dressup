@@ -143,6 +143,34 @@ window.WONDERLAND_DATA = {
       ]
     },
     {
+      id: 'cinderella',
+      name: 'Cinderella',
+      subtitle: 'Royal Queen',
+      themeColor: '#4c92d8',
+      theme: 'Sky Blue & Silver Crown',
+      bio: 'Graceful queen of the starlit court with braided sapphire hair, pearls, and timeless kindness.',
+      outfits: [
+        {
+          id: '1',
+          name: 'Glass Slipper Gown',
+          tag: 'Signature',
+          src: './assets/characters/cinderella_outfit_1.png'
+        },
+        {
+          id: '2',
+          name: 'Royal Tea Monarch',
+          tag: 'Tea Party',
+          src: './assets/characters/cinderella_outfit_2.png'
+        },
+        {
+          id: '3',
+          name: 'Starlight Coronation',
+          tag: 'Queen Cape',
+          src: './assets/characters/cinderella_outfit_3.png'
+        }
+      ]
+    },
+    {
       id: 'mal',
       name: 'Mal',
       subtitle: 'Dragon Raven',
