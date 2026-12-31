@@ -123,7 +123,23 @@
     state.nextZ = 12;
   }
 
-  // ---- Tabs ----
+  // ---- Tabs & Mobile Drawer ----
+  const elWardrobePanel = document.getElementById('wardrobe-panel');
+  const elDrawerBackdrop = document.getElementById('drawer-backdrop');
+  const elCloseDrawerBtn = document.getElementById('btn-close-wardrobe');
+  let drawerOpen = false;
+
+  function isMobileLayout() {
+    return window.matchMedia('(max-width: 980px)').matches;
+  }
+
+  function setDrawerOpen(open) {
+    drawerOpen = open && isMobileLayout();
+    elWardrobePanel.classList.toggle('open', drawerOpen);
+    elDrawerBackdrop.classList.toggle('open', drawerOpen);
+    document.body.classList.toggle('drawer-open', drawerOpen);
+  }
+
   function switchTab(tabName) {
     state.activeTab = tabName;
     document.querySelectorAll('.tab-btn').forEach((btn) => {
@@ -131,10 +147,39 @@
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-selected', active ? 'true' : 'false');
     });
+    document.querySelectorAll('.dock-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.dockTab === tabName);
+    });
     document.querySelectorAll('.tab-pane').forEach((pane) => {
       pane.classList.toggle('active', pane.id === `pane-${tabName}`);
     });
   }
+
+  // Mobile Dock Listeners
+  document.querySelectorAll('.dock-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetTab = btn.dataset.dockTab;
+      if (drawerOpen && state.activeTab === targetTab) {
+        setDrawerOpen(false);
+      } else {
+        switchTab(targetTab);
+        setDrawerOpen(true);
+      }
+    });
+  });
+
+  if (elCloseDrawerBtn) {
+    elCloseDrawerBtn.addEventListener('click', () => setDrawerOpen(false));
+  }
+  if (elDrawerBackdrop) {
+    elDrawerBackdrop.addEventListener('click', () => setDrawerOpen(false));
+  }
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && drawerOpen) setDrawerOpen(false);
+  });
+  window.addEventListener('resize', () => {
+    if (!isMobileLayout() && drawerOpen) setDrawerOpen(false);
+  });
 
   // ---- Render Wardrobe UI ----
   function renderCharacters() {
