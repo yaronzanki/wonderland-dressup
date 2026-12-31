@@ -1,0 +1,24 @@
+{
+  "name": "Wonderland Dress-Up Studio",
+  "short_name": "Wonderland",
+  "description": "A whimsical Alice in Wonderland dress-up game featuring 9 charming storybook characters with multiple themed outfits, enchanted props, and magical scenes.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1e3a42",
+  "theme_color": "#9f2b48",
+  "icons": [
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

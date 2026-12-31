@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Wonderland Dress-Up Studio</title>
+  <meta name="description" content="A whimsical Alice in Wonderland dress-up game featuring 9 charming storybook characters, 27 themed outfits, enchanted props, and magical scenes." />
+  <meta name="theme-color" content="#9f2b48" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Wonderland" />
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./assets/icons/favicon.png" />
+  <link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css?v=3" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Storybook Header -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="./assets/icons/icon-192.png" alt="Wonderland emblem" class="brand-icon" />
+        <div class="brand-text">
+          <h1>Wonderland Dress-Up</h1>
+          <p class="brand-sub">Storybook Tea Party Studio</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-install" class="btn btn-gold hidden" type="button" title="Install as an app">
+          <svg viewBox="0 0 24 24" class="icon"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Install</span>
+        </button>
+        <button id="btn-randomize" class="btn btn-soft" type="button" title="Surprise me with a random look">
+          <svg viewBox="0 0 24 24" class="icon"><path d="M12 2l2.2 6.2L20 10l-5.8 1.8L12 18l-2.2-6.2L4 10l5.8-1.8L12 2zm7 12l1 2.8L23 18l-3 1.2L19 22l-1-2.8L15 18l3-1.2L19 14z" fill="currentColor"/></svg>
+          <span>Surprise</span>
+        </button>
+        <button id="btn-clear-scene" class="btn btn-soft" type="button" title="Reset stage to current character">
+          <svg viewBox="0 0 24 24" class="icon"><path d="M4 12a8 8 0 102.3-5.6L4 9m0-5v5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Reset</span>
+        </button>
+        <button id="btn-save-photo" class="btn btn-primary" type="button" title="Download PNG postcard">
+          <svg viewBox="0 0 24 24" class="icon"><path d="M4 8a2 2 0 012-2h2l1.5-2h5L16 6h2a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2V8z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          <span>Save Photo</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Interactive Workspace -->
+    <main class="workspace">
+      <!-- Left: Enchanted Wonderland Stage -->
+      <section class="stage-column" aria-label="Wonderland Dress-Up Stage">
+        <div id="stage-frame" class="stage-frame">
+          <img id="stage-bg" class="stage-bg" src="./assets/backgrounds/tea_party.jpg" alt="Wonderland background scene" />
+          <div id="stage-mood-overlay" class="stage-mood-overlay"></div>
+          <canvas id="particle-canvas" class="particle-canvas"></canvas>
+
+          <!-- Interactive Layer Container for Characters & Props -->
+          <div id="stage-items" class="stage-items"></div>
+
+          <!-- Subtle Stage Vignette -->
+          <div class="stage-vignette"></div>
+
+          <!-- Contextual Floating Controls for Selected Item -->
+          <div id="item-toolbar" class="item-toolbar hidden" role="toolbar" aria-label="Selected item controls">
+            <span id="toolbar-label" class="toolbar-label">Bridget</span>
+            <button id="tb-scale-down" class="tb-btn" type="button" title="Make smaller">−</button>
+            <button id="tb-scale-up" class="tb-btn" type="button" title="Make larger">+</button>
+            <button id="tb-rotate-left" class="tb-btn" type="button" title="Rotate left">↺</button>
+            <button id="tb-rotate-right" class="tb-btn" type="button" title="Rotate right">↻</button>
+            <button id="tb-flip" class="tb-btn" type="button" title="Flip horizontally">⇄</button>
+            <button id="tb-front" class="tb-btn" type="button" title="Bring forward">↑</button>
+            <button id="tb-remove" class="tb-btn tb-danger" type="button" title="Remove from scene">✕</button>
+          </div>
+        </div>
+
+        <!-- Stage Footer Info Bar -->
+        <div class="stage-caption">
+          <div class="caption-left">
+            <span id="scene-badge" class="scene-badge">Mad Tea Party</span>
+            <span class="caption-hint">Drag characters & props anywhere on stage</span>
+          </div>
+          <button id="btn-group-toggle" class="btn-chip" type="button" title="Keep multiple characters on stage at once">
+            <span id="group-toggle-dot" class="chip-dot"></span>
+            <span id="group-toggle-label">Solo Mode</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Right: Storybook Wardrobe Drawer -->
+      <aside class="wardrobe-panel" aria-label="Wardrobe Controls">
+        <nav class="wardrobe-tabs" role="tablist">
+          <button class="tab-btn active" role="tab" aria-selected="true" data-tab="characters" id="tab-characters" type="button">
+            Characters
+          </button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="outfits" id="tab-outfits" type="button">
+            Outfits
+          </button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="props" id="tab-props" type="button">
+            Props
+          </button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="scenes" id="tab-scenes" type="button">
+            Scenes
+          </button>
+        </nav>
+
+        <div class="wardrobe-body">
+          <!-- Tab 1: Characters -->
+          <div class="tab-pane active" id="pane-characters" role="tabpanel">
+            <div class="pane-header">
+              <h2>Choose a Character</h2>
+              <p id="mode-tip">Tap to dress up. Switch to <strong>Group Mode</strong> to invite friends together!</p>
+            </div>
+            <div id="character-grid" class="character-grid"></div>
+          </div>
+
+          <!-- Tab 2: Outfits -->
+          <div class="tab-pane" id="pane-outfits" role="tabpanel">
+            <div class="pane-header">
+              <div class="active-char-banner">
+                <div class="active-char-meta">
+                  <h2 id="outfit-char-name">Bridget</h2>
+                  <p id="outfit-char-theme">Pink Heart Bakery · 3 themed looks</p>
+                </div>
+                <span id="outfit-char-swatch" class="theme-swatch"></span>
+              </div>
+              <p id="outfit-char-bio" class="char-bio"></p>
+            </div>
+            <div id="outfit-grid" class="outfit-grid"></div>
+            <button id="btn-add-friend" class="btn btn-secondary full-width" type="button">
+              + Add Another Character to Scene
+            </button>
+          </div>
+
+          <!-- Tab 3: Props -->
+          <div class="tab-pane" id="pane-props" role="tabpanel">
+            <div class="pane-header">
+              <h2>Wonderland Props</h2>
+              <p>Tap a sticker to place it in the scene, then drag, resize, or rotate it.</p>
+            </div>
+            <div id="prop-grid" class="prop-grid"></div>
+          </div>
+
+          <!-- Tab 4: Scenes -->
+          <div class="tab-pane" id="pane-scenes" role="tabpanel">
+            <div class="pane-header">
+              <h2>Wonderland Setting</h2>
+              <p>Pick your backdrop, lighting mood, and floating magic.</p>
+            </div>
+            <div id="scene-grid" class="scene-grid"></div>
+
+            <div class="sub-section">
+              <h3>Lighting Mood</h3>
+              <div id="mood-grid" class="pill-grid"></div>
+            </div>
+
+            <div class="sub-section">
+              <h3>Ambient Magic</h3>
+              <div id="particle-grid" class="pill-grid"></div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="./data.js?v=3"></script>
+  <script src="./app.js?v=3"></script>
+</body>
+</html>
