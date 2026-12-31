@@ -490,6 +490,27 @@
     updateToolbar();
   }
 
+  function clampScale(val) {
+    return Math.max(0.35, Math.min(2.0, +val.toFixed(3)));
+  }
+
+  function applyItemTransform(node, item) {
+    const flipX = item.flipped ? -1 : 1;
+    node.style.transform = `translate(-50%, -50%) scale(${item.scale * flipX}, ${item.scale}) rotate(${
+      item.rotation
+    }deg)`;
+  }
+
+  // Multi-touch pinch state shared across stage
+  const activeTouchPointers = new Map();
+  let pinchState = null; // { uid, startDist, startScale }
+
+  function getPointerDist() {
+    const pts = [...activeTouchPointers.values()];
+    if (pts.length < 2) return 0;
+    return Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+  }
+
   function attachDragHandlers(node, item) {
     let dragging = false;
     let startX = 0;
@@ -499,8 +520,9 @@
 
     node.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
-      dragging = true;
-      node.setPointerCapture(e.pointerId);
+      if (e.pointerType === 'touch') {
+        activeTouchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
 
       // Select & sync wardrobe if character
       state.selectedItemUid = item.uid;
@@ -516,6 +538,17 @@
       node.classList.add('selected');
       updateToolbar();
 
+      if (activeTouchPointers.size >= 2) {
+        dragging = false;
+        const dist = getPointerDist();
+        if (dist > 0) {
+          pinchState = { uid: state.selectedItemUid, startDist: dist, startScale: item.scale };
+        }
+        return;
+      }
+
+      dragging = true;
+      node.setPointerCapture(e.pointerId);
       startX = e.clientX;
       startY = e.clientY;
       originX = item.x;
@@ -523,6 +556,13 @@
     });
 
     node.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch' && activeTouchPointers.has(e.pointerId)) {
+        activeTouchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+      if (pinchState || activeTouchPointers.size >= 2) {
+        dragging = false;
+        return;
+      }
       if (!dragging) return;
       const rect = elStageFrame.getBoundingClientRect();
       const dxPct = ((e.clientX - startX) / rect.width) * 100;
@@ -533,7 +573,14 @@
       node.style.top = `${item.y}%`;
     });
 
-    const endDrag = () => {
+    const endDrag = (e) => {
+      if (e && e.pointerType === 'touch') {
+        activeTouchPointers.delete(e.pointerId);
+        if (activeTouchPointers.size < 2 && pinchState) {
+          pinchState = null;
+          saveState();
+        }
+      }
       if (!dragging) return;
       dragging = false;
       saveState();
@@ -548,15 +595,79 @@
     e.stopPropagation();
   });
 
-  // Click empty stage background to deselect
+  // Stage-level multi-touch tracking so pinching works anywhere on stage for the selected item
   elStageFrame.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('#item-toolbar') || e.target.closest('.stage-item')) return;
-    if (state.selectedItemUid) {
+    if (e.target.closest('#item-toolbar')) return;
+
+    if (e.pointerType === 'touch') {
+      activeTouchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activeTouchPointers.size === 2 && state.selectedItemUid) {
+        const sel = state.items.find((i) => i.uid === state.selectedItemUid);
+        const dist = getPointerDist();
+        if (sel && dist > 0) {
+          pinchState = { uid: sel.uid, startDist: dist, startScale: sel.scale };
+          return;
+        }
+      }
+    }
+
+    if (e.target.closest('.stage-item')) return;
+    // Only deselect on a single-finger tap on empty background
+    if (activeTouchPointers.size <= 1 && state.selectedItemUid) {
       state.selectedItemUid = null;
       document.querySelectorAll('.stage-item.selected').forEach((n) => n.classList.remove('selected'));
       updateToolbar();
     }
   });
+
+  elStageFrame.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch' && activeTouchPointers.has(e.pointerId)) {
+      activeTouchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+    if (!pinchState || activeTouchPointers.size < 2) return;
+    const sel = state.items.find((i) => i.uid === pinchState.uid);
+    if (!sel) return;
+    const dist = getPointerDist();
+    if (dist <= 0 || pinchState.startDist <= 0) return;
+    sel.scale = clampScale(pinchState.startScale * (dist / pinchState.startDist));
+    const node = elStageItems.querySelector(`[data-uid="${sel.uid}"]`);
+    if (node) applyItemTransform(node, sel);
+  });
+
+  const endStagePointer = (e) => {
+    if (e.pointerType === 'touch') {
+      activeTouchPointers.delete(e.pointerId);
+      if (activeTouchPointers.size < 2 && pinchState) {
+        pinchState = null;
+        saveState();
+      }
+    }
+  };
+  elStageFrame.addEventListener('pointerup', endStagePointer);
+  elStageFrame.addEventListener('pointercancel', endStagePointer);
+
+  // Prevent Safari/iOS page pinch-zoom inside the stage so our item pinch handles it cleanly
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((evtName) => {
+    elStageFrame.addEventListener(evtName, (e) => e.preventDefault(), { passive: false });
+  });
+
+  // Trackpad pinch / mouse wheel zoom for selected item on desktop
+  elStageFrame.addEventListener(
+    'wheel',
+    (e) => {
+      if (!state.selectedItemUid) return;
+      if (!e.ctrlKey && !e.target.closest('.stage-item')) return;
+      e.preventDefault();
+      const sel = state.items.find((i) => i.uid === state.selectedItemUid);
+      if (!sel) return;
+      const factor = e.deltaY < 0 ? 1.07 : 0.93;
+      sel.scale = clampScale(sel.scale * factor);
+      const node = elStageItems.querySelector(`[data-uid="${sel.uid}"]`);
+      if (node) applyItemTransform(node, sel);
+      saveState();
+    },
+    { passive: false }
+  );
 
   // Toolbar Actions
   function modifySelected(fn) {
