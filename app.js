@@ -498,8 +498,14 @@
     node.addEventListener('pointercancel', endDrag);
   }
 
+  // Keep toolbar interactions from deselecting the selected stage item
+  elToolbar.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+  });
+
   // Click empty stage background to deselect
-  elStageFrame.addEventListener('pointerdown', () => {
+  elStageFrame.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('#item-toolbar') || e.target.closest('.stage-item')) return;
     if (state.selectedItemUid) {
       state.selectedItemUid = null;
       document.querySelectorAll('.stage-item.selected').forEach((n) => n.classList.remove('selected'));

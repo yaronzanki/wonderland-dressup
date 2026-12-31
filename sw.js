@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wonderland-dressup-v3';
+const CACHE_NAME = 'wonderland-dressup-v4';
 
 const APP_SHELL = [
   './',
